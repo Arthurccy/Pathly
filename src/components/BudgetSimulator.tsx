@@ -6,6 +6,7 @@ import { fr } from 'date-fns/locale';
 import { useBudget } from '../contexts/budgetState';
 import { SimulatedEvent } from '../types';
 import { getBudgetIncomeBaseline } from '../utils/budgetSimulation';
+import { calculateRealEstatePlan } from '../utils/realEstateCalculations';
 
 const BudgetSimulator: React.FC = () => {
   const { 
@@ -172,28 +173,14 @@ const BudgetSimulator: React.FC = () => {
     // Real estate parameters
     const targetDateStr = activePlan?.targetDate || '2029-03';
     const propertyPrice = activePlan?.propertyPrice || 0;
+    const realEstateMetrics = activePlan ? calculateRealEstatePlan(activePlan) : null;
     const totalApport = (activePlan?.buyerAContribution || 0) + (activePlan?.buyerBContribution || 0);
     const arthurApport = activePlan?.buyerAContribution || totalApport || 0;
-    const totalProjectCost = propertyPrice + (activePlan?.notaryFeesAmount || 0) + (activePlan?.renovationBudget || 0) + (activePlan?.bankGuaranteeFees || 0);
-    const initialMortgageTotal = Math.max(0, totalProjectCost - totalApport);
-
-    // Compute standard monthly mortgage payment for loan duration
-    const loanDurationMonths = (activePlan?.mainLoanDurationYears || 25) * 12;
-    const loanInterestRate = activePlan?.mainLoanInterestRate || 3.5;
+    const initialMortgageTotal = realEstateMetrics ? realEstateMetrics.totalBorrowing : 0;
+    const standardMonthlyMortgage = realEstateMetrics ? realEstateMetrics.activeMonthlyPayment : 0;
+    const arthurMonthlyMortgage = realEstateMetrics ? Math.round(realEstateMetrics.monthlyA) : 0;
+    const loanInterestRate = activePlan?.mainLoanInterestRate || 3.4;
     const monthlyRate = loanInterestRate / 100 / 12;
-    const standardMonthlyMortgage = loanDurationMonths > 0 && initialMortgageTotal > 0
-      ? (monthlyRate > 0 
-          ? (initialMortgageTotal * (monthlyRate * Math.pow(1 + monthlyRate, loanDurationMonths))) / (Math.pow(1 + monthlyRate, loanDurationMonths) - 1)
-          : initialMortgageTotal / loanDurationMonths)
-      : 0;
-
-    // Arthur's share of mortgage
-    const arthurRatio = activePlan?.customMonthlyRatioA 
-      ? activePlan.customMonthlyRatioA / 100 
-      : (activePlan && (activePlan.buyerAIncome + activePlan.buyerBIncome > 0)
-          ? activePlan.buyerAIncome / (activePlan.buyerAIncome + activePlan.buyerBIncome)
-          : 0.58);
-    const arthurMonthlyMortgage = Math.round(standardMonthlyMortgage * arthurRatio);
 
     let monthIncome = currentIncome;
     let monthFixed = currentFixed;
@@ -357,6 +344,9 @@ const BudgetSimulator: React.FC = () => {
           physicalEquity: Math.round(runningCarEquity),
           income: Math.round(monthIncome),
           expenses: Math.round(monthExpenses),
+          fixed: Math.round(monthFixed),
+          debts: Math.round(monthDebts),
+          budgets: Math.round(monthBudgets),
           savings: Math.round(monthSavings),
           margin: Math.round(margin),
           housePurchased
@@ -787,10 +777,27 @@ const BudgetSimulator: React.FC = () => {
                           {proj.date.getFullYear()} <span className="text-xs text-gray-400 font-normal ml-1">(+{proj.yearOffset} an{proj.yearOffset > 1 ? 's' : ''})</span>
                         </td>
                         <td className="px-4 py-3 text-green-600 dark:text-green-400 font-medium">+{proj.income.toLocaleString('fr-FR', { maximumFractionDigits: 0 })} €</td>
-                        <td className="px-4 py-3 text-red-500 dark:text-red-400 font-medium">-{proj.expenses.toLocaleString('fr-FR', { maximumFractionDigits: 0 })} €</td>
-                        <td className="px-4 py-3 text-blue-500 dark:text-blue-400">{proj.savings.toLocaleString('fr-FR', { maximumFractionDigits: 0 })} €</td>
-                        <td className={`px-4 py-3 font-medium ${proj.margin > 0 ? 'text-emerald-600 dark:text-emerald-400' : proj.margin < 0 ? 'text-red-600 dark:text-red-400' : 'text-gray-500 dark:text-gray-400'}`}>
-                          {proj.margin > 0 ? '+' : ''}{proj.margin.toLocaleString('fr-FR', { maximumFractionDigits: 0 })} €
+                        <td className="px-4 py-3 text-red-500 dark:text-red-400 font-medium">
+                          <div>-{proj.expenses.toLocaleString('fr-FR', { maximumFractionDigits: 0 })} €</div>
+                          <div className="text-[10px] text-gray-400 dark:text-gray-500 font-normal">
+                            Fixe {proj.fixed}€ · Vie {proj.budgets}€{proj.debts > 0 ? ` · Crédit ${proj.debts}€` : ''}
+                          </div>
+                        </td>
+                        <td className="px-4 py-3 text-blue-500 dark:text-blue-400 font-medium">
+                          <div>{proj.savings.toLocaleString('fr-FR', { maximumFractionDigits: 0 })} €</div>
+                          <div className="text-[10px] text-gray-400 font-normal">Épargne voulue</div>
+                        </td>
+                        <td className={`px-4 py-3 font-medium ${proj.margin > 0 ? 'text-emerald-600 dark:text-emerald-400' : proj.margin < 0 ? 'text-amber-600 dark:text-amber-400' : 'text-gray-500 dark:text-gray-400'}`}>
+                          <div>{proj.margin > 0 ? '+' : ''}{proj.margin.toLocaleString('fr-FR', { maximumFractionDigits: 0 })} €</div>
+                          {proj.margin < 0 ? (
+                            <div className="text-[10px] text-amber-500 dark:text-amber-400 font-normal">
+                              Sur-épargne (reste: +{Math.max(0, proj.income - proj.expenses)} €)
+                            </div>
+                          ) : (
+                            <div className="text-[10px] text-emerald-600/70 dark:text-emerald-400/70 font-normal">
+                              Marge nette
+                            </div>
+                          )}
                         </td>
                         <td className="px-4 py-3 text-right font-bold text-gray-900 dark:text-white">
                           <div>{proj.patrimony.toLocaleString('fr-FR', { maximumFractionDigits: 0 })} €</div>
