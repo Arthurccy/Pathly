@@ -492,6 +492,9 @@ export interface StockQuote {
   currency?: string;
   name?: string;
   timestamp?: number;
+  marketState?: string;
+  exchange?: string;
+  source?: string;
 }
 
 export interface StockSearchResult {

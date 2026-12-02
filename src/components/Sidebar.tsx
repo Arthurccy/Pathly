@@ -102,7 +102,7 @@ const Sidebar: React.FC<SidebarProps> = ({ currentView = 'dashboard', onViewChan
       {/* Sidebar panel */}
       <aside className={`
         fixed left-0 top-14 z-40 h-[calc(100dvh-3.5rem)] w-[min(17rem,86vw)]
-        border-r border-slate-200/80 bg-white/97 dark:border-slate-800/80 dark:bg-slate-950/97
+        border-r border-slate-200 bg-white/95 dark:border-slate-800 dark:bg-slate-950/95
         backdrop-blur-xl overflow-y-auto
         transform transition-transform duration-300 ease-[cubic-bezier(0.4,0,0.2,1)]
         ${isOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full'}

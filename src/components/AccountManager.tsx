@@ -334,82 +334,82 @@ const AccountManager: React.FC = () => {
     .reduce((sum, account) => sum + Math.abs(account.balance), 0);
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center space-x-3">
-          <div className="p-2 bg-blue-100 dark:bg-blue-900/20 rounded-lg">
-            <CreditCard className="h-6 w-6 text-blue-600 dark:text-blue-400" />
+    <div className="space-y-4 sm:space-y-6">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center space-x-3 min-w-0">
+          <div className="p-2 bg-blue-100 dark:bg-blue-900/20 rounded-lg shrink-0">
+            <CreditCard className="h-5 w-5 sm:h-6 sm:w-6 text-blue-600 dark:text-blue-400" />
           </div>
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
+          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white truncate">
             Gestion des comptes
           </h1>
         </div>
         
-        <div className="flex items-center space-x-3">
+        <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 sm:gap-3 w-full sm:w-auto">
           <button
             onClick={() => openTransferModal()}
             disabled={accounts.filter(account => account.isActive).length < 2}
-            className="flex items-center space-x-2 bg-emerald-600 hover:bg-emerald-700 disabled:bg-emerald-300 disabled:cursor-not-allowed text-white px-4 py-2 rounded-lg transition-colors"
+            className="flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 disabled:bg-emerald-300 disabled:cursor-not-allowed text-white px-3 py-2.5 sm:px-4 sm:py-2 rounded-xl text-sm font-medium transition-colors"
           >
-            <ArrowRightLeft className="h-5 w-5" />
-            <span>Transférer</span>
+            <ArrowRightLeft className="h-4 w-4 sm:h-5 sm:w-5 shrink-0" />
+            <span className="truncate">Transférer</span>
           </button>
 
           <button
             onClick={() => setShowForm(true)}
-            className="flex items-center space-x-2 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg transition-colors"
+            className="flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-3 py-2.5 sm:px-4 sm:py-2 rounded-xl text-sm font-medium transition-colors"
           >
-            <Plus className="h-5 w-5" />
-            <span>Nouveau compte</span>
+            <Plus className="h-4 w-4 sm:h-5 sm:w-5 shrink-0" />
+            <span className="truncate">Nouveau compte</span>
           </button>
         </div>
       </div>
 
       {/* Summary Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="bg-white dark:bg-slate-900 rounded-xl shadow-card border border-slate-200/80 dark:border-slate-800/80 p-6">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4">
+        <div className="bg-white dark:bg-slate-900 rounded-xl shadow-card border border-slate-200/80 dark:border-slate-800/80 p-4 sm:p-6">
           <div className="flex items-center">
-            <div className="p-2 bg-green-100 dark:bg-green-900/20 rounded-lg">
-              <TrendingUp className="h-6 w-6 text-green-600 dark:text-green-400" />
+            <div className="p-2 bg-green-100 dark:bg-green-900/20 rounded-lg shrink-0">
+              <TrendingUp className="h-5 w-5 sm:h-6 sm:w-6 text-green-600 dark:text-green-400" />
             </div>
-            <div className="ml-4">
-              <p className="text-sm font-medium text-slate-500 dark:text-slate-400">
+            <div className="ml-3 sm:ml-4 min-w-0">
+              <p className="text-xs sm:text-sm font-medium text-slate-500 dark:text-slate-400">
                 Patrimoine total
               </p>
-              <p className="text-2xl font-semibold text-slate-900 dark:text-white">
-                {totalBalance.toFixed(2)} €
+              <p className="text-xl sm:text-2xl font-semibold text-slate-900 dark:text-white break-words">
+                {totalBalance.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €
               </p>
             </div>
           </div>
         </div>
 
-        <div className="bg-white dark:bg-slate-900 rounded-xl shadow-card border border-slate-200/80 dark:border-slate-800/80 p-6">
+        <div className="bg-white dark:bg-slate-900 rounded-xl shadow-card border border-slate-200/80 dark:border-slate-800/80 p-4 sm:p-6">
           <div className="flex items-center">
-            <div className="p-2 bg-red-100 dark:bg-red-900/20 rounded-lg">
-              <Building className="h-6 w-6 text-red-600 dark:text-red-400" />
+            <div className="p-2 bg-red-100 dark:bg-red-900/20 rounded-lg shrink-0">
+              <Building className="h-5 w-5 sm:h-6 sm:w-6 text-red-600 dark:text-red-400" />
             </div>
-            <div className="ml-4">
-              <p className="text-sm font-medium text-slate-500 dark:text-slate-400">
+            <div className="ml-3 sm:ml-4 min-w-0">
+              <p className="text-xs sm:text-sm font-medium text-slate-500 dark:text-slate-400">
                 Dettes totales
               </p>
-              <p className="text-2xl font-semibold text-slate-900 dark:text-white">
-                {totalDebt.toFixed(2)} €
+              <p className="text-xl sm:text-2xl font-semibold text-slate-900 dark:text-white break-words">
+                {totalDebt.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €
               </p>
             </div>
           </div>
         </div>
 
-        <div className="bg-white dark:bg-slate-900 rounded-xl shadow-card border border-slate-200/80 dark:border-slate-800/80 p-6">
+        <div className="bg-white dark:bg-slate-900 rounded-xl shadow-card border border-slate-200/80 dark:border-slate-800/80 p-4 sm:p-6">
           <div className="flex items-center">
-            <div className="p-2 bg-blue-100 dark:bg-blue-900/20 rounded-lg">
-              <DollarSign className="h-6 w-6 text-blue-600 dark:text-blue-400" />
+            <div className="p-2 bg-blue-100 dark:bg-blue-900/20 rounded-lg shrink-0">
+              <DollarSign className="h-5 w-5 sm:h-6 sm:w-6 text-blue-600 dark:text-blue-400" />
             </div>
-            <div className="ml-4">
-              <p className="text-sm font-medium text-slate-500 dark:text-slate-400">
+            <div className="ml-3 sm:ml-4 min-w-0">
+              <p className="text-xs sm:text-sm font-medium text-slate-500 dark:text-slate-400">
                 Patrimoine net
               </p>
-              <p className="text-2xl font-semibold text-slate-900 dark:text-white">
-                {(totalBalance - totalDebt).toFixed(2)} €
+              <p className="text-xl sm:text-2xl font-semibold text-slate-900 dark:text-white break-words">
+                {(totalBalance - totalDebt).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €
               </p>
             </div>
           </div>
@@ -578,11 +578,11 @@ const AccountManager: React.FC = () => {
                 const currency = currencies.find(c => c.value === account.currency);
                 
                 return (
-                  <div key={account.id} className="p-4 hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center space-x-4">
+                  <div key={account.id} className="p-3.5 sm:p-4 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                      <div className="flex items-start sm:items-center gap-3 min-w-0 flex-1">
                         <div
-                          className="p-2 rounded-lg"
+                          className="p-2 rounded-lg shrink-0 mt-0.5 sm:mt-0"
                           style={{ backgroundColor: `${account.color}20` }}
                         >
                           <Icon 
@@ -591,47 +591,58 @@ const AccountManager: React.FC = () => {
                           />
                         </div>
                         
-                        <div className="flex-1">
-                          <div className="flex items-center space-x-2">
-                            <h4 className="text-sm font-medium text-slate-900 dark:text-white">
-                              {account.name}
-                            </h4>
-                            <span className="text-xs px-2 py-1 rounded-full bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-400">
-                              {getAccountTypeLabel(account.type)}
-                            </span>
-                            {!account.isActive && (
-                              <span className="text-xs px-2 py-1 rounded-full bg-red-100 text-red-800 dark:bg-red-900/20 dark:text-red-400">
-                                Désactivé
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-start justify-between gap-2 sm:block">
+                            <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                              <h4 className="text-sm font-semibold text-slate-900 dark:text-white break-words">
+                                {account.name}
+                              </h4>
+                              <span className="text-[11px] px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 shrink-0">
+                                {getAccountTypeLabel(account.type)}
                               </span>
-                            )}
+                              {!account.isActive && (
+                                <span className="text-[11px] px-2 py-0.5 rounded-full bg-red-100 text-red-800 dark:bg-red-900/20 dark:text-red-400 shrink-0">
+                                  Désactivé
+                                </span>
+                              )}
+                            </div>
+
+                            {/* Balance shown inline on mobile top-right */}
+                            <p className={`sm:hidden text-base font-bold whitespace-nowrap shrink-0 ${
+                              account.balance >= 0 
+                                ? 'text-green-600 dark:text-green-400' 
+                                : 'text-red-600 dark:text-red-400'
+                            }`}>
+                              {account.balance.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {currency?.symbol || account.currency}
+                            </p>
                           </div>
                           
-                          <div className="flex items-center space-x-4 mt-1 text-xs text-slate-500 dark:text-slate-400">
+                          <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 mt-1 text-xs text-slate-500 dark:text-slate-400">
                             {account.bankName && <span>{account.bankName}</span>}
                             <span>{currency?.label || account.currency}</span>
-                            {account.description && <span>{account.description}</span>}
+                            {account.description && <span className="truncate max-w-full">{account.description}</span>}
                           </div>
                         </div>
                       </div>
                       
-                      <div className="flex items-center space-x-3">
-                        <div className="text-right">
-                          <p className={`text-lg font-semibold ${
+                      <div className="flex items-center justify-between sm:justify-end gap-3 border-t border-slate-100 dark:border-slate-800 pt-2.5 sm:border-0 sm:pt-0 shrink-0">
+                        <div className="hidden sm:block text-right">
+                          <p className={`text-lg font-semibold whitespace-nowrap ${
                             account.balance >= 0 
                               ? 'text-green-600 dark:text-green-400' 
                               : 'text-red-600 dark:text-red-400'
                           }`}>
-                            {account.balance.toFixed(2)} {currency?.symbol || account.currency}
+                            {account.balance.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {currency?.symbol || account.currency}
                           </p>
                         </div>
                         
-                        <div className="flex items-center space-x-1">
+                        <div className="flex items-center justify-between sm:justify-end w-full sm:w-auto gap-1">
                           <button
                             onClick={() => {
                               setHistoryAccountId(account.id);
                               setBankBalanceInput('');
                             }}
-                            className="p-1 text-slate-600 hover:text-slate-800 dark:text-slate-300 dark:hover:text-white"
+                            className="p-2 sm:p-1.5 rounded-lg text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white transition-colors"
                             title="Voir l'historique du compte"
                           >
                             <History className="h-4 w-4" />
@@ -640,7 +651,7 @@ const AccountManager: React.FC = () => {
                           <button
                             onClick={() => openTransferModal(account.id)}
                             disabled={accounts.filter(item => item.isActive).length < 2 || !account.isActive}
-                            className="p-1 text-emerald-600 hover:text-emerald-700 disabled:text-slate-300 disabled:cursor-not-allowed dark:text-emerald-400"
+                            className="p-2 sm:p-1.5 rounded-lg text-emerald-600 hover:bg-emerald-50 hover:text-emerald-700 disabled:text-slate-300 disabled:cursor-not-allowed dark:text-emerald-400 dark:hover:bg-emerald-950/30 transition-colors"
                             title="Transférer depuis ce compte"
                           >
                             <ArrowRightLeft className="h-4 w-4" />
@@ -648,7 +659,7 @@ const AccountManager: React.FC = () => {
 
                           <button
                             onClick={() => openBalanceModal(account.id)}
-                            className="p-1 text-purple-600 hover:text-purple-700 dark:text-purple-400"
+                            className="p-2 sm:p-1.5 rounded-lg text-purple-600 hover:bg-purple-50 hover:text-purple-700 dark:text-purple-400 dark:hover:bg-purple-950/30 transition-colors"
                             title="Modifier le solde"
                           >
                             <RefreshCw className="h-4 w-4" />
@@ -656,10 +667,10 @@ const AccountManager: React.FC = () => {
                           
                           <button
                             onClick={() => toggleAccountStatus(account)}
-                            className={`p-1 rounded ${
+                            className={`p-2 sm:p-1.5 rounded-lg transition-colors ${
                               account.isActive
-                                ? 'text-green-600 hover:text-green-700 dark:text-green-400'
-                                : 'text-slate-400 hover:text-slate-600 dark:text-slate-500'
+                                ? 'text-green-600 hover:bg-green-50 hover:text-green-700 dark:text-green-400 dark:hover:bg-green-950/30'
+                                : 'text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:text-slate-500 dark:hover:bg-slate-800'
                             }`}
                             title={account.isActive ? 'Désactiver' : 'Activer'}
                           >
@@ -668,7 +679,7 @@ const AccountManager: React.FC = () => {
                           
                           <button
                             onClick={() => editAccount(account)}
-                            className="p-1 text-blue-600 hover:text-blue-700 dark:text-blue-400"
+                            className="p-2 sm:p-1.5 rounded-lg text-blue-600 hover:bg-blue-50 hover:text-blue-700 dark:text-blue-400 dark:hover:bg-blue-950/30 transition-colors"
                             title="Modifier"
                           >
                             <Edit className="h-4 w-4" />
@@ -680,7 +691,7 @@ const AccountManager: React.FC = () => {
                                 deleteAccount(account.id);
                               }
                             }}
-                            className="p-1 text-red-600 hover:text-red-700 dark:text-red-400"
+                            className="p-2 sm:p-1.5 rounded-lg text-red-600 hover:bg-red-50 hover:text-red-700 dark:text-red-400 dark:hover:bg-red-950/30 transition-colors"
                             title="Supprimer"
                           >
                             <Trash2 className="h-4 w-4" />
@@ -852,8 +863,8 @@ const AccountManager: React.FC = () => {
 
       {/* Balance Update Modal */}
       {showBalanceModal && (
-        <div className="fixed inset-0 bg-slate-950/50 modal-overlay flex items-center justify-center z-50">
-          <div className="modal-panel bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full mx-4">
+        <div className="fixed inset-0 bg-slate-950/50 modal-overlay flex items-end sm:items-center justify-center p-0 sm:p-4 z-50">
+          <div className="modal-panel bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-2xl max-w-md w-full max-h-[92dvh] overflow-y-auto">
             <div className="p-6 border-b border-slate-200 dark:border-slate-700">
               <div className="flex items-center justify-between">
                 <h3 className="text-lg font-semibold text-slate-900 dark:text-white flex items-center">
@@ -973,8 +984,8 @@ const AccountManager: React.FC = () => {
 
       {/* Transfer Modal */}
       {showTransferModal && (
-        <div className="fixed inset-0 bg-slate-950/50 modal-overlay flex items-center justify-center z-50">
-          <div className="modal-panel bg-white dark:bg-slate-900 rounded-2xl max-w-lg w-full mx-4">
+        <div className="fixed inset-0 bg-slate-950/50 modal-overlay flex items-end sm:items-center justify-center p-0 sm:p-4 z-50">
+          <div className="modal-panel bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-2xl max-w-lg w-full max-h-[92dvh] overflow-y-auto">
             <form onSubmit={handleTransfer}>
               <div className="p-6 border-b border-slate-200 dark:border-slate-700">
                 <div className="flex items-center justify-between">

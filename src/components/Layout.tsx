@@ -25,7 +25,7 @@ const Layout: React.FC<LayoutProps> = ({ children, currentView, onViewChange }) 
   }
 
   return (
-    <div className="min-h-screen bg-[radial-gradient(ellipse_at_top,#f0f7ff_0%,#f8fafc_45%,#f1f5f9_100%)] dark:bg-[radial-gradient(ellipse_at_top,#0f1e3a_0%,#0f172a_40%,#020617_100%)]">
+    <div className="min-h-screen overflow-x-clip bg-[radial-gradient(ellipse_at_top,#f0f7ff_0%,#f8fafc_45%,#f1f5f9_100%)] dark:bg-[radial-gradient(ellipse_at_top,#0f1e3a_0%,#0f172a_40%,#020617_100%)]">
       <Header onViewChange={onViewChange} />
       <div className="flex">
         <Sidebar currentView={currentView} onViewChange={onViewChange} />
@@ -35,8 +35,8 @@ const Layout: React.FC<LayoutProps> = ({ children, currentView, onViewChange }) 
       </div>
 
       {/* Mobile bottom navigation */}
-      <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200/80 bg-white/96 px-2 pb-[max(env(safe-area-inset-bottom),0.5rem)] pt-1.5 backdrop-blur-xl dark:border-slate-800/80 dark:bg-slate-950/96 lg:hidden"
-        style={{ boxShadow: '0 -1px 0 0 rgba(0,0,0,0.05), 0 -4px 16px 0 rgba(0,0,0,0.06)' }}>
+      <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 px-2 pb-[max(env(safe-area-inset-bottom),0.5rem)] pt-1.5 backdrop-blur-xl dark:border-slate-800 dark:bg-slate-950/95 lg:hidden"
+        style={{ boxShadow: '0 -1px 0 0 rgba(0,0,0,0.06), 0 -6px 20px 0 rgba(0,0,0,0.08)' }}>
         <div className="grid grid-cols-5 gap-0.5">
           {mobileNavItems.map(item => {
             const Icon = item.icon;

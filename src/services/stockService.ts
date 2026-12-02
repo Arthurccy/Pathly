@@ -81,7 +81,10 @@ export async function fetchStockQuotes(symbols: string[]): Promise<Record<string
   if (cleanSymbols.length === 0) return {};
 
   try {
-    const response = await fetch(`/api/stock-quote?symbols=${encodeURIComponent(cleanSymbols.join(','))}`);
+    const response = await fetch(
+      `/api/stock-quote?symbols=${encodeURIComponent(cleanSymbols.join(','))}&_t=${Date.now()}`,
+      { cache: 'no-store' }
+    );
     if (response.ok) {
       const data = await response.json();
       if (data.quotes && typeof data.quotes === 'object') {

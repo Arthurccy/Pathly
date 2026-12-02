@@ -168,22 +168,22 @@ const DebtManager: React.FC = () => {
   const totalMonthlyPayments = debts.reduce((sum, debt) => sum + debt.minimumPayment, 0);
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center space-x-3">
-          <div className="p-2 bg-red-100 dark:bg-red-900/20 rounded-lg">
-            <CreditCard className="h-6 w-6 text-red-600 dark:text-red-400" />
+    <div className="space-y-4 sm:space-y-6">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center space-x-3 min-w-0">
+          <div className="p-2 bg-red-100 dark:bg-red-900/20 rounded-lg shrink-0">
+            <CreditCard className="h-5 w-5 sm:h-6 sm:w-6 text-red-600 dark:text-red-400" />
           </div>
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-white">
+          <h1 className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white truncate">
             Gestion des dettes et crédits
           </h1>
         </div>
         
         <button
           onClick={() => setShowForm(true)}
-          className="flex items-center space-x-2 bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg transition-colors"
+          className="flex items-center justify-center space-x-2 bg-red-600 hover:bg-red-700 text-white px-4 py-2.5 sm:py-2 rounded-xl text-sm font-medium transition-colors w-full sm:w-auto shrink-0"
         >
-          <Plus className="h-5 w-5" />
+          <Plus className="h-4 w-4 sm:h-5 sm:w-5" />
           <span>Nouvelle dette</span>
         </button>
       </div>
@@ -456,14 +456,14 @@ const DebtManager: React.FC = () => {
               const progress = ((debt.totalAmount - debt.remainingAmount) / debt.totalAmount) * 100;
               
               return (
-                <div key={debt.id} className="p-6">
-                  <div className="flex items-start justify-between mb-4">
-                    <div className="flex-1">
-                      <div className="flex items-center space-x-2 mb-2">
-                        <h4 className="text-lg font-medium text-gray-900 dark:text-white">
+                <div key={debt.id} className="p-4 sm:p-6">
+                  <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 mb-4">
+                    <div className="flex-1 min-w-0">
+                      <div className="flex flex-wrap items-center gap-2 mb-2">
+                        <h4 className="text-base sm:text-lg font-medium text-gray-900 dark:text-white break-words">
                           {debt.name}
                         </h4>
-                        <span className="text-xs px-2 py-1 rounded-full bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400">
+                        <span className="text-xs px-2 py-0.5 rounded-full bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400 shrink-0">
                           {getDebtTypeLabel(debt.type)}
                         </span>
                       </div>
@@ -474,7 +474,7 @@ const DebtManager: React.FC = () => {
                         </p>
                       )}
                       
-                      <div className="grid grid-cols-2 md:grid-cols-5 gap-4 text-sm">
+                      <div className="grid grid-cols-2 md:grid-cols-5 gap-3 sm:gap-4 text-sm">
                         <div>
                           <p className="text-gray-500 dark:text-gray-400">Restant</p>
                           <p className="font-semibold text-red-600 dark:text-red-400">
@@ -510,16 +510,16 @@ const DebtManager: React.FC = () => {
                       </div>
                     </div>
                     
-                    <div className="flex items-center space-x-2 ml-4">
+                    <div className="flex items-center justify-end gap-2 pt-2 border-t border-gray-100 dark:border-gray-700 sm:border-0 sm:pt-0 sm:ml-4 shrink-0">
                       <button
                         onClick={() => setShowPaymentForm(debt.id)}
-                        className="px-3 py-1 bg-green-600 hover:bg-green-700 text-white text-sm rounded-lg transition-colors"
+                        className="px-3 py-1.5 bg-green-600 hover:bg-green-700 text-white text-sm rounded-lg transition-colors"
                       >
                         Paiement
                       </button>
                       <button
                         onClick={() => editDebt(debt)}
-                        className="p-1 text-blue-600 hover:text-blue-700 dark:text-blue-400"
+                        className="p-2 text-blue-600 hover:bg-blue-50 hover:text-blue-700 dark:text-blue-400 dark:hover:bg-blue-950/30 rounded-lg"
                       >
                         <Edit className="h-4 w-4" />
                       </button>
@@ -529,7 +529,7 @@ const DebtManager: React.FC = () => {
                             deleteDebt(debt.id);
                           }
                         }}
-                        className="p-1 text-red-600 hover:text-red-700 dark:text-red-400"
+                        className="p-2 text-red-600 hover:bg-red-50 hover:text-red-700 dark:text-red-400 dark:hover:bg-red-950/30 rounded-lg"
                       >
                         <Trash2 className="h-4 w-4" />
                       </button>

@@ -102,9 +102,18 @@ export const InvestmentPortfolio: React.FC<InvestmentPortfolioProps> = () => {
     }
   }, [investmentAccounts, formAccountId]);
 
+  // Stable sorted symbol key so auto-refresh triggers whenever positions change
+  const positionSymbolsKey = useMemo(() => {
+    return Array.from(
+      new Set(investmentPositions.map(p => (p.symbol || '').trim().toUpperCase()).filter(Boolean))
+    )
+      .sort()
+      .join(',');
+  }, [investmentPositions]);
+
   // Fetch quotes function
   const refreshQuotes = useCallback(async () => {
-    const symbols = investmentPositions.map(p => p.symbol).filter(Boolean);
+    const symbols = positionSymbolsKey ? positionSymbolsKey.split(',') : [];
     if (symbols.length === 0) return;
 
     setIsRefreshing(true);
@@ -121,14 +130,49 @@ export const InvestmentPortfolio: React.FC<InvestmentPortfolioProps> = () => {
     } finally {
       setIsRefreshing(false);
     }
-  }, [investmentPositions]);
+  }, [positionSymbolsKey]);
 
-  // Auto-refresh on mount if positions exist
+  // Auto-refresh on mount, when symbols change, every 60s, and when returning to tab
   useEffect(() => {
-    if (investmentPositions.length > 0 && !lastRefreshedAt) {
-      refreshQuotes();
-    }
-  }, [investmentPositions.length, lastRefreshedAt, refreshQuotes]);
+    if (!positionSymbolsKey) return;
+    refreshQuotes();
+
+    const intervalId = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        refreshQuotes();
+      }
+    }, 60_000);
+
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        refreshQuotes();
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
+
+    return () => {
+      window.clearInterval(intervalId);
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
+  }, [positionSymbolsKey, refreshQuotes]);
+
+  // Format market quote timestamp cleanly (e.g. "Direct · 14:32" or "Clôture · 01/12 17:35")
+  const formatQuoteTime = (timestampSec?: number, marketState?: string, source?: string) => {
+    if (!timestampSec) return null;
+    const d = new Date(timestampSec * 1000);
+    const now = new Date();
+    const isToday =
+      d.getDate() === now.getDate() &&
+      d.getMonth() === now.getMonth() &&
+      d.getFullYear() === now.getFullYear();
+    const timeStr = d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+    const dateStr = isToday
+      ? timeStr
+      : `${d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' })} ${timeStr}`;
+    const isLive = marketState === 'REGULAR';
+    const label = source === 'Coinbase' ? `24/7 · ${timeStr}` : isLive ? `Direct · ${dateStr}` : `Clôture · ${dateStr}`;
+    return { label, isLive };
+  };
 
   // Handle autocomplete search
   useEffect(() => {
@@ -429,12 +473,14 @@ export const InvestmentPortfolio: React.FC<InvestmentPortfolioProps> = () => {
     let totalDayChangeEur = 0;
 
     const enrichedPositions = investmentPositions.map(pos => {
-      const quote = quotesMap[pos.symbol];
+      const normalizedSym = (pos.symbol || '').trim().toUpperCase();
+      const quote = quotesMap[normalizedSym];
       const livePrice = quote?.price ?? pos.currentPrice;
       const prevClose = quote?.previousClose ?? pos.previousClosePrice ?? livePrice;
 
-      // Currency conversion factor to EUR
-      const isUsd = pos.currency === 'USD';
+      // Currency conversion factor to EUR (use live quote currency if available, fallback to saved position currency)
+      const effectiveCurrency = (quote?.currency || pos.currency || 'EUR').toUpperCase();
+      const isUsd = effectiveCurrency === 'USD';
       const toEur = isUsd ? (1 / (usdRate || 1.08)) : 1;
 
       const investedPos = pos.shares * pos.buyPrice * toEur;
@@ -456,8 +502,12 @@ export const InvestmentPortfolio: React.FC<InvestmentPortfolioProps> = () => {
 
       return {
         ...pos,
+        effectiveCurrency,
         livePrice,
         prevClose,
+        quoteTimestamp: quote?.timestamp,
+        quoteMarketState: quote?.marketState,
+        quoteSource: quote?.source,
         investedPos,
         currentValPos,
         gainLossEur,
@@ -665,33 +715,33 @@ export const InvestmentPortfolio: React.FC<InvestmentPortfolioProps> = () => {
   return (
     <div className="space-y-6 pb-12 animate-fade-in">
       {/* HEADER SECTION */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-2xl font-bold text-slate-900 dark:text-white flex items-center gap-2.5">
-            <div className="p-2 bg-gradient-to-tr from-indigo-600 to-purple-600 text-white rounded-xl shadow-md">
-              <TrendingUp className="h-6 w-6" />
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4">
+        <div className="min-w-0">
+          <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white flex flex-wrap items-center gap-2">
+            <div className="p-2 bg-gradient-to-tr from-indigo-600 to-purple-600 text-white rounded-xl shadow-md shrink-0">
+              <TrendingUp className="h-5 w-5 sm:h-6 sm:w-6" />
             </div>
             <span>Bourse & Portefeuille</span>
-            <span className="text-xs font-semibold px-2.5 py-1 bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 rounded-full">
-              PEA • CTO • En direct
+            <span className="text-[11px] sm:text-xs font-semibold px-2.5 py-0.5 sm:py-1 bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 rounded-full">
+              PEA • CTO • Direct
             </span>
           </h2>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            Suivez vos actions, ETF et cryptos avec cotation en temps réel, calcul du PRU et plus-values latentes.
+            Suivez vos actions, ETF et cryptos avec cotations actualisées (Coinbase 24/7 + Yahoo Finance), PRU et plus-values.
           </p>
         </div>
 
         {/* Action Buttons */}
-        <div className="flex items-center space-x-2.5">
+        <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 sm:gap-2.5 w-full md:w-auto shrink-0">
           <button
             type="button"
             onClick={refreshQuotes}
             disabled={isRefreshing}
-            className="inline-flex items-center space-x-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700/60 shadow-sm transition"
-            title="Actualiser les cours via Yahoo Finance"
+            className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 sm:px-3.5 sm:py-2 rounded-xl text-xs font-semibold bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700/60 shadow-sm transition"
+            title="Actualiser les cours maintenant (auto toutes les 60s)"
           >
-            <RefreshCw className={`h-3.5 w-3.5 ${isRefreshing ? 'animate-spin text-indigo-600' : ''}`} />
-            <span>{isRefreshing ? 'Actualisation...' : 'Actualiser les cours'}</span>
+            <RefreshCw className={`h-3.5 w-3.5 shrink-0 ${isRefreshing ? 'animate-spin text-indigo-600' : ''}`} />
+            <span className="truncate">{isRefreshing ? 'Actualisation...' : 'Actualiser'}</span>
           </button>
 
           <button
@@ -700,10 +750,10 @@ export const InvestmentPortfolio: React.FC<InvestmentPortfolioProps> = () => {
               resetForm();
               setShowAddPositionModal(true);
             }}
-            className="inline-flex items-center space-x-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white shadow-md transition"
+            className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 sm:px-4 sm:py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white shadow-md transition"
           >
-            <Plus className="h-4 w-4" />
-            <span>Ajouter une position</span>
+            <Plus className="h-4 w-4 shrink-0" />
+            <span className="truncate">Ajouter un titre</span>
           </button>
         </div>
       </div>
@@ -780,10 +830,12 @@ export const InvestmentPortfolio: React.FC<InvestmentPortfolioProps> = () => {
           <div className="text-2xl font-black text-slate-900 dark:text-white">
             {portfolioMetrics.totalInvestedEur.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €
           </div>
-          <div className="flex items-center justify-between text-xs pt-1 border-t border-slate-100 dark:border-slate-700 text-slate-500">
-            <span>{investmentPositions.length} position{investmentPositions.length > 1 ? 's' : ''} détenue{investmentPositions.length > 1 ? 's' : ''}</span>
+          <div className="flex flex-wrap items-center justify-between gap-1 text-xs pt-1 border-t border-slate-100 dark:border-slate-700 text-slate-500">
+            <span>{investmentPositions.length} position{investmentPositions.length > 1 ? 's' : ''}</span>
             <span className="font-semibold text-indigo-600 dark:text-indigo-400">
-              {lastRefreshedAt ? `Cotations ${lastRefreshedAt.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}` : 'Cotation active'}
+              {lastRefreshedAt
+                ? `MàJ ${lastRefreshedAt.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })} · 1€=${usdRate.toFixed(2)}$`
+                : 'Actualisation...'}
             </span>
           </div>
         </div>
@@ -1000,24 +1052,25 @@ export const InvestmentPortfolio: React.FC<InvestmentPortfolioProps> = () => {
       {/* FILTER TABS & SEARCH BAR */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-700 pb-3">
         {/* Envelopes Tabs */}
-        <div className="flex items-center space-x-2">
+        <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto scrollbar-none pb-1 -mx-1 px-1">
           {[
-            { id: 'all', label: 'Toutes les positions', count: portfolioMetrics.enrichedPositions.length },
-            { id: 'pea', label: 'Mon PEA', count: portfolioMetrics.peaPositions.length },
-            { id: 'cto', label: 'Mon CTO', count: portfolioMetrics.ctoPositions.length },
-            { id: 'crypto', label: 'Cryptos', count: portfolioMetrics.cryptoPositions.length },
+            { id: 'all', label: 'Toutes', desktopLabel: 'Toutes les positions', count: portfolioMetrics.enrichedPositions.length },
+            { id: 'pea', label: 'PEA', desktopLabel: 'Mon PEA', count: portfolioMetrics.peaPositions.length },
+            { id: 'cto', label: 'CTO', desktopLabel: 'Mon CTO', count: portfolioMetrics.ctoPositions.length },
+            { id: 'crypto', label: 'Cryptos', desktopLabel: 'Cryptos', count: portfolioMetrics.cryptoPositions.length },
           ].map(tab => (
             <button
               key={tab.id}
               type="button"
               onClick={() => setActiveTab(tab.id as typeof activeTab)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center space-x-1.5 ${
+              className={`shrink-0 whitespace-nowrap px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 ${
                 activeTab === tab.id
                   ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow-sm'
                   : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
               }`}
             >
-              <span>{tab.label}</span>
+              <span className="sm:hidden">{tab.label}</span>
+              <span className="hidden sm:inline">{tab.desktopLabel}</span>
               <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${
                 activeTab === tab.id
                   ? 'bg-slate-700 text-white dark:bg-slate-200 dark:text-slate-900'
@@ -1030,8 +1083,8 @@ export const InvestmentPortfolio: React.FC<InvestmentPortfolioProps> = () => {
         </div>
 
         {/* Search & Asset Type Filter */}
-        <div className="flex items-center space-x-2">
-          <div className="relative w-48">
+        <div className="flex items-center gap-2 w-full sm:w-auto">
+          <div className="relative flex-1 sm:w-48">
             <Search className="h-3.5 w-3.5 absolute left-3 top-2.5 text-slate-400" />
             <input
               type="text"
@@ -1045,7 +1098,7 @@ export const InvestmentPortfolio: React.FC<InvestmentPortfolioProps> = () => {
           <select
             value={selectedAssetType}
             onChange={e => setSelectedAssetType(e.target.value)}
-            className="px-2.5 py-1.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-300 focus:ring-2 focus:ring-indigo-500"
+            className="shrink-0 px-2.5 py-1.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-300 focus:ring-2 focus:ring-indigo-500"
           >
             <option value="all">Tous types</option>
             <option value="etf">ETF</option>
@@ -1055,9 +1108,117 @@ export const InvestmentPortfolio: React.FC<InvestmentPortfolioProps> = () => {
         </div>
       </div>
 
-      {/* POSITIONS TABLE */}
+      {/* POSITIONS: MOBILE CARDS + DESKTOP TABLE */}
       {displayedPositions.length > 0 ? (
-        <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm overflow-hidden">
+        <div className="space-y-3">
+          {/* Mobile Card List */}
+          <div className="space-y-2.5 md:hidden">
+            {displayedPositions.map(pos => {
+              const isPositive = pos.gainLossEur >= 0;
+              const isDayPositive = pos.dayChangePosEur >= 0;
+              const quoteTime = formatQuoteTime(pos.quoteTimestamp, pos.quoteMarketState, pos.quoteSource);
+              const currSym = pos.effectiveCurrency === 'USD' ? '$' : '€';
+
+              return (
+                <div
+                  key={pos.id}
+                  className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-3.5 shadow-sm space-y-2.5"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0 flex-1">
+                      <p className="font-bold text-sm text-slate-900 dark:text-white truncate">{pos.name}</p>
+                      <div className="flex flex-wrap items-center gap-1.5 mt-1">
+                        <span className="font-mono font-bold text-[11px] px-1.5 py-0.5 bg-slate-100 dark:bg-slate-700 rounded text-slate-700 dark:text-slate-300">
+                          {pos.symbol}
+                        </span>
+                        <span className={`text-[10px] font-bold uppercase px-1.5 py-0.5 rounded ${
+                          pos.assetType === 'etf'
+                            ? 'bg-blue-100 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300'
+                            : pos.assetType === 'crypto'
+                            ? 'bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300'
+                            : 'bg-indigo-100 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300'
+                        }`}>
+                          {pos.assetType.toUpperCase()}
+                        </span>
+                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                          pos.isPea
+                            ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300'
+                            : 'bg-purple-100 dark:bg-purple-950/60 text-purple-800 dark:text-purple-300'
+                        }`}>
+                          {pos.accountName}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="text-right shrink-0">
+                      <p className="font-black text-base text-slate-900 dark:text-white whitespace-nowrap">
+                        {pos.currentValPos.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €
+                      </p>
+                      <p className={`text-xs font-bold whitespace-nowrap ${isPositive ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
+                        {isPositive ? '+' : ''}{pos.gainLossEur.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} € ({isPositive ? '+' : ''}{pos.gainLossPercent.toFixed(1)}%)
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2 pt-2 border-t border-slate-100 dark:border-slate-700/70 text-[11px]">
+                    <div>
+                      <span className="text-slate-400 block">Cours</span>
+                      <span className="font-bold text-slate-900 dark:text-white">
+                        {pos.livePrice.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: pos.livePrice < 10 ? 4 : 2 })} {currSym}
+                      </span>
+                      {quoteTime && (
+                        <span className={`block text-[10px] ${quoteTime.isLive ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400'}`}>
+                          {quoteTime.label}
+                        </span>
+                      )}
+                    </div>
+                    <div>
+                      <span className="text-slate-400 block">PRU · Parts</span>
+                      <span className="font-semibold text-slate-700 dark:text-slate-300">
+                        {pos.buyPrice.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {currSym}
+                      </span>
+                      <span className="block text-[10px] text-slate-400">
+                        {pos.shares.toLocaleString('fr-FR', { maximumFractionDigits: 4 })} parts
+                      </span>
+                    </div>
+                    <div className="text-right flex flex-col items-end justify-between">
+                      <div>
+                        <span className="text-slate-400 block">Var. 24h</span>
+                        <span className={`font-bold ${isDayPositive ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
+                          {isDayPositive ? '+' : ''}{pos.dayChangePercent.toFixed(2)} %
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-1 mt-1">
+                        <button
+                          type="button"
+                          onClick={() => handleOpenEdit(pos)}
+                          className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-indigo-600 dark:hover:bg-slate-700 dark:hover:text-indigo-400"
+                          title="Modifier cette position"
+                        >
+                          <Edit2 className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (confirm(`Supprimer la position "${pos.name}" (${pos.symbol}) ?`)) {
+                              deleteInvestmentPosition(pos.id);
+                            }
+                          }}
+                          className="p-1.5 rounded-lg text-slate-500 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/30"
+                          title="Supprimer la position"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Desktop Table */}
+          <div className="hidden md:block bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="bg-slate-50 dark:bg-slate-900/50 text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider border-b border-slate-200 dark:border-slate-700">
@@ -1077,6 +1238,8 @@ export const InvestmentPortfolio: React.FC<InvestmentPortfolioProps> = () => {
                 {displayedPositions.map(pos => {
                   const isPositive = pos.gainLossEur >= 0;
                   const isDayPositive = pos.dayChangePosEur >= 0;
+                  const quoteTime = formatQuoteTime(pos.quoteTimestamp, pos.quoteMarketState, pos.quoteSource);
+                  const currSym = pos.effectiveCurrency === 'USD' ? '$' : '€';
 
                   return (
                     <tr key={pos.id} className="hover:bg-slate-50/80 dark:hover:bg-slate-750/40 transition-colors">
@@ -1119,15 +1282,22 @@ export const InvestmentPortfolio: React.FC<InvestmentPortfolioProps> = () => {
 
                       {/* Buy Price (PRU) */}
                       <td className="py-3 px-3 text-right text-slate-600 dark:text-slate-400">
-                        {pos.buyPrice.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {pos.currency === 'USD' ? '$' : '€'}
+                        {pos.buyPrice.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {currSym}
                         <div className="text-[10px] text-slate-400">
                           Inv : {pos.investedPos.toLocaleString('fr-FR', { maximumFractionDigits: 0 })} €
                         </div>
                       </td>
 
-                      {/* Current live price */}
+                      {/* Current live price + market timestamp */}
                       <td className="py-3 px-3 text-right font-bold text-slate-900 dark:text-white">
-                        {pos.livePrice.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {pos.currency === 'USD' ? '$' : '€'}
+                        <div>
+                          {pos.livePrice.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: pos.livePrice < 10 ? 4 : 2 })} {currSym}
+                        </div>
+                        {quoteTime && (
+                          <div className={`text-[10px] font-medium ${quoteTime.isLive ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400'}`}>
+                            {quoteTime.label}
+                          </div>
+                        )}
                       </td>
 
                       {/* Total current value in EUR */}
@@ -1185,6 +1355,7 @@ export const InvestmentPortfolio: React.FC<InvestmentPortfolioProps> = () => {
               </tbody>
             </table>
           </div>
+        </div>
         </div>
       ) : (
         <div className="bg-white dark:bg-slate-800 p-8 rounded-2xl border-2 border-dashed border-slate-200 dark:border-slate-700 text-center space-y-4">

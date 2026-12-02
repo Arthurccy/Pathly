@@ -404,22 +404,22 @@ const WealthSimulator: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center space-x-3">
-          <div className="p-2 bg-purple-100 dark:bg-purple-900/20 rounded-lg">
-            <Calculator className="h-6 w-6 text-purple-600 dark:text-purple-400" />
+    <div className="space-y-4 sm:space-y-6">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center space-x-3 min-w-0">
+          <div className="p-2 bg-purple-100 dark:bg-purple-900/20 rounded-lg shrink-0">
+            <Calculator className="h-5 w-5 sm:h-6 sm:w-6 text-purple-600 dark:text-purple-400" />
           </div>
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-white">
+          <h1 className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white truncate">
             Simulateur de patrimoine
           </h1>
         </div>
         
         <button
           onClick={() => setShowForm(true)}
-          className="flex items-center space-x-2 bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-lg transition-colors"
+          className="flex items-center justify-center space-x-2 bg-purple-600 hover:bg-purple-700 text-white px-4 py-2.5 sm:py-2 rounded-xl text-sm font-medium transition-colors w-full sm:w-auto shrink-0"
         >
-          <Target className="h-5 w-5" />
+          <Target className="h-4 w-4 sm:h-5 sm:w-5" />
           <span>Nouveau scénario</span>
         </button>
       </div>

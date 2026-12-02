@@ -199,22 +199,22 @@ const RecurringTransactions: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center space-x-3">
-          <div className="p-2 bg-purple-100 dark:bg-purple-900/20 rounded-lg">
-            <Repeat className="h-6 w-6 text-purple-600 dark:text-purple-400" />
+    <div className="space-y-4 sm:space-y-6">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center space-x-3 min-w-0">
+          <div className="p-2 bg-purple-100 dark:bg-purple-900/20 rounded-lg shrink-0">
+            <Repeat className="h-5 w-5 sm:h-6 sm:w-6 text-purple-600 dark:text-purple-400" />
           </div>
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-white">
+          <h1 className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white truncate">
             Transactions récurrentes
           </h1>
         </div>
         
         <button
           onClick={() => setShowForm(true)}
-          className="flex items-center space-x-2 bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-lg transition-colors"
+          className="flex items-center justify-center space-x-2 bg-purple-600 hover:bg-purple-700 text-white px-4 py-2.5 sm:py-2 rounded-xl text-sm font-medium transition-colors w-full sm:w-auto shrink-0"
         >
-          <Plus className="h-5 w-5" />
+          <Plus className="h-4 w-4 sm:h-5 sm:w-5" />
           <span>Nouvelle récurrence</span>
         </button>
       </div>
@@ -617,11 +617,11 @@ const RecurringTransactions: React.FC = () => {
               };
               
               return (
-                <div key={transaction.id} className="p-4">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center space-x-4">
+                <div key={transaction.id} className="p-3.5 sm:p-4">
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="flex items-start sm:items-center gap-3 min-w-0 flex-1">
                       <div
-                        className="p-2 rounded-lg"
+                        className="p-2 rounded-lg shrink-0 mt-0.5 sm:mt-0"
                         style={{ backgroundColor: `${category?.color}20` }}
                       >
                         <IconComponent 
@@ -630,32 +630,40 @@ const RecurringTransactions: React.FC = () => {
                         />
                       </div>
                       
-                      <div className="flex-1">
-                        <div className="flex items-center space-x-2 flex-wrap gap-y-1">
-                          <h4 className="text-sm font-medium text-gray-900 dark:text-white">
-                            {transaction.description}
-                          </h4>
-                          {pattern?.calculationType === 'percentage' && (
-                            <span className="inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-300 border border-purple-200 dark:border-purple-800">
-                              <Percent className="h-3 w-3" />
-                              <span>{pattern.percentage}% de {linkedTx ? linkedTx.description : 'transaction liée'}</span>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-start justify-between gap-2 sm:block">
+                          <div className="flex items-center gap-1.5 flex-wrap min-w-0">
+                            <h4 className="text-sm font-medium text-gray-900 dark:text-white break-words">
+                              {transaction.description}
+                            </h4>
+                            {pattern?.calculationType === 'percentage' && (
+                              <span className="inline-flex items-center space-x-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-300 border border-purple-200 dark:border-purple-800">
+                                <Percent className="h-3 w-3" />
+                                <span>{pattern.percentage}% de {linkedTx ? linkedTx.description : 'transaction liée'}</span>
+                              </span>
+                            )}
+                            <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium shrink-0 ${
+                              pattern?.isActive 
+                                ? 'bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-400'
+                                : pattern
+                                  ? 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-400'
+                                  : 'bg-amber-100 text-amber-800 dark:bg-amber-900/20 dark:text-amber-300'
+                            }`}>
+                              {pattern ? (pattern.isActive ? 'Actif' : 'Suspendu') : 'A configurer'}
                             </span>
-                          )}
-                          <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${
-                            pattern?.isActive 
-                              ? 'bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-400'
-                              : pattern
-                                ? 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-400'
-                                : 'bg-amber-100 text-amber-800 dark:bg-amber-900/20 dark:text-amber-300'
+                          </div>
+                          <span className={`sm:hidden text-sm font-semibold whitespace-nowrap shrink-0 ${
+                            displayImpact >= 0
+                              ? 'text-green-600 dark:text-green-400'
+                              : 'text-red-600 dark:text-red-400'
                           }`}>
-                            {pattern ? (pattern.isActive ? 'Actif' : 'Suspendu') : 'A configurer'}
+                            {displayImpact >= 0 ? '+' : '-'}{Math.abs(displayImpact).toFixed(2)} €
                           </span>
                         </div>
                         
-                        <div className="flex items-center space-x-4 mt-1 text-xs text-gray-500 dark:text-gray-400">
-                          <span>{category?.name}</span>
-                          <span>•</span>
-                          <span>{account?.name}</span>
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-1 text-xs text-gray-500 dark:text-gray-400">
+                          {category?.name && <span>{category.name}</span>}
+                          {account?.name && <><span>•</span><span>{account.name}</span></>}
                           <span>•</span>
                           <span>{getFrequencyLabel(displayPattern.frequency, displayPattern.interval)}</span>
                           <span>•</span>
@@ -664,9 +672,9 @@ const RecurringTransactions: React.FC = () => {
                       </div>
                     </div>
                     
-                    <div className="flex items-center space-x-3">
-                      <div className="text-right">
-                        <span className={`text-sm font-semibold ${
+                    <div className="flex items-center justify-end gap-3 border-t border-gray-100 dark:border-gray-700 pt-2 sm:border-0 sm:pt-0 shrink-0">
+                      <div className="hidden sm:block text-right">
+                        <span className={`text-sm font-semibold whitespace-nowrap ${
                           displayImpact >= 0
                             ? 'text-green-600 dark:text-green-400'
                             : 'text-red-600 dark:text-red-400'
@@ -680,13 +688,13 @@ const RecurringTransactions: React.FC = () => {
                         )}
                       </div>
                       
-                      <div className="flex items-center space-x-1">
+                      <div className="flex items-center gap-1">
                         <button
                           onClick={() => pattern ? toggleRecurringStatus(transaction) : editRecurring(transaction)}
-                          className={`p-1 rounded ${
+                          className={`p-2 sm:p-1.5 rounded-lg ${
                             pattern?.isActive
-                              ? 'text-orange-600 hover:text-orange-700 dark:text-orange-400'
-                              : 'text-green-600 hover:text-green-700 dark:text-green-400'
+                              ? 'text-orange-600 hover:bg-orange-50 hover:text-orange-700 dark:text-orange-400 dark:hover:bg-orange-950/30'
+                              : 'text-green-600 hover:bg-green-50 hover:text-green-700 dark:text-green-400 dark:hover:bg-green-950/30'
                           }`}
                           title={pattern ? (pattern.isActive ? 'Suspendre' : 'Activer') : 'Configurer'}
                         >
@@ -695,7 +703,7 @@ const RecurringTransactions: React.FC = () => {
                         
                         <button
                           onClick={() => editRecurring(transaction)}
-                          className="p-1 text-blue-600 hover:text-blue-700 dark:text-blue-400"
+                          className="p-2 sm:p-1.5 rounded-lg text-blue-600 hover:bg-blue-50 hover:text-blue-700 dark:text-blue-400 dark:hover:bg-blue-950/30"
                           title="Modifier"
                         >
                           <Edit className="h-4 w-4" />
@@ -707,7 +715,7 @@ const RecurringTransactions: React.FC = () => {
                               deleteTransaction(transaction.id);
                             }
                           }}
-                          className="p-1 text-red-600 hover:text-red-700 dark:text-red-400"
+                          className="p-2 sm:p-1.5 rounded-lg text-red-600 hover:bg-red-50 hover:text-red-700 dark:text-red-400 dark:hover:bg-red-950/30"
                           title="Supprimer"
                         >
                           <Trash2 className="h-4 w-4" />

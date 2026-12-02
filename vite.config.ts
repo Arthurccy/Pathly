@@ -14,6 +14,8 @@ interface YahooResponse {
   chart?: { result?: { meta?: {
     regularMarketPrice?: number; chartPreviousClose?: number; previousClose?: number;
     currency?: string; shortName?: string; longName?: string; regularMarketTime?: number;
+    marketState?: string; exchangeName?: string; fullExchangeName?: string;
+    currentTradingPeriod?: { regular?: { start: number; end: number } };
   } }[] };
 }
 
@@ -105,8 +107,41 @@ function stockApiPlugin(): Plugin {
           const quotes: Record<string, StockQuote> = {};
           await Promise.allSettled(
             symbolList.map(async (symbol: string) => {
+              // Real-time 24/7 Coinbase stats for crypto pairs
+              if (/^[A-Z0-9]+-(USD|EUR)$/.test(symbol)) {
+                try {
+                  const cbResp = await fetch(`https://api.exchange.coinbase.com/products/${encodeURIComponent(symbol)}/stats`, {
+                    headers: { 'User-Agent': 'Pathly/1.0', 'Accept': 'application/json' },
+                    signal: AbortSignal.timeout(8000)
+                  });
+                  if (cbResp.ok) {
+                    const stats = await cbResp.json() as { last?: string; open?: string };
+                    const price = parseFloat(stats.last || '');
+                    if (Number.isFinite(price) && price > 0) {
+                      const open24h = parseFloat(stats.open || '');
+                      const previousClose = Number.isFinite(open24h) && open24h > 0 ? open24h : price;
+                      const change = price - previousClose;
+                      const changePercent = previousClose > 0 ? (change / previousClose) * 100 : 0;
+                      quotes[symbol] = {
+                        symbol,
+                        price,
+                        previousClose,
+                        change: Math.round(change * 1000000) / 1000000,
+                        changePercent: Math.round(changePercent * 100) / 100,
+                        currency: symbol.endsWith('-EUR') ? 'EUR' : 'USD',
+                        name: symbol,
+                        timestamp: Math.floor(Date.now() / 1000),
+                        marketState: 'REGULAR',
+                        exchange: 'Coinbase 24/7',
+                        source: 'Coinbase',
+                      };
+                      return;
+                    }
+                  }
+                } catch { /* Fallback to Yahoo Finance. */ }
+              }
               try {
-                const resp = await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?interval=1d&range=1d`, {
+                const resp = await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?interval=1m&range=1d&includePrePost=false&_=${Date.now()}`, {
                   headers: { 'User-Agent': 'Mozilla/5.0' }, signal: AbortSignal.timeout(8000)
                 });
                 if (!resp.ok) return;
@@ -114,24 +149,33 @@ function stockApiPlugin(): Plugin {
                 const meta = data.chart?.result?.[0]?.meta;
                 if (!meta || typeof meta.regularMarketPrice !== 'number') return;
                 const price = meta.regularMarketPrice;
-                const previousClose = meta.chartPreviousClose || meta.previousClose || price;
+                const previousClose = (typeof meta.previousClose === 'number' && meta.previousClose > 0)
+                  ? meta.previousClose
+                  : (typeof meta.chartPreviousClose === 'number' && meta.chartPreviousClose > 0 ? meta.chartPreviousClose : price);
                 const change = price - previousClose;
                 const changePercent = previousClose > 0 ? (change / previousClose) * 100 : 0;
+                const nowSec = Math.floor(Date.now() / 1000);
+                const regularPeriod = meta.currentTradingPeriod?.regular;
+                const marketState = meta.marketState || (regularPeriod && nowSec >= regularPeriod.start && nowSec <= regularPeriod.end ? 'REGULAR' : 'CLOSED');
                 quotes[symbol] = {
                   symbol,
                   price,
                   previousClose,
-                  change: Math.round(change * 10000) / 10000,
+                  change: Math.round(change * 1000000) / 1000000,
                   changePercent: Math.round(changePercent * 100) / 100,
                   currency: meta.currency || 'EUR',
                   name: meta.shortName || meta.longName || symbol,
-                  timestamp: meta.regularMarketTime || Math.floor(Date.now() / 1000),
+                  timestamp: meta.regularMarketTime || nowSec,
+                  marketState,
+                  exchange: meta.exchangeName || meta.fullExchangeName || '',
+                  source: 'Yahoo',
                 };
               } catch { /* Individual unavailable symbols are omitted. */ }
             })
           );
           res.setHeader('Content-Type', 'application/json');
-          return res.end(JSON.stringify({ quotes }));
+          res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+          return res.end(JSON.stringify({ quotes, fetchedAt: Math.floor(Date.now() / 1000) }));
         }
         next();
       });
